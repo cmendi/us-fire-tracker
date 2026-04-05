@@ -1,0 +1,711 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0f1117;
+  color: #e0e0e0;
+}
+
+/* ── App layout ── */
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.map-container {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+}
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #0f1117;
+}
+
+/* ── Loading overlay ── */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 17, 23, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  gap: 16px;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #333;
+  border-top-color: #FF6B00;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  color: #aaa;
+  font-size: 14px;
+}
+
+/* ── Error banner ── */
+.error-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #7f1d1d;
+  color: #fca5a5;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 999;
+  border: 1px solid #991b1b;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 320px;
+  flex-shrink: 0;
+  background: #13151c;
+  border-right: 1px solid #1e2130;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid #1e2130;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+.sidebar-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.3px;
+}
+
+.fire-count-badge {
+  display: inline-block;
+  background: #FF6B00;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.sidebar-subtitle {
+  font-size: 11px;
+  color: #555;
+  margin-top: 4px;
+}
+
+.sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.sidebar-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-list::-webkit-scrollbar-thumb {
+  background: #2a2d3a;
+  border-radius: 4px;
+}
+
+.fire-item {
+  padding: 12px 16px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.fire-item:hover {
+  background: #1a1d27;
+  border-left-color: #FF6B00;
+}
+
+.fire-item.selected {
+  background: #1e2130;
+  border-left-color: #FF6B00;
+}
+
+.fire-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8e8e8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 5px;
+}
+
+.fire-item-stats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fire-stat {
+  font-size: 11px;
+  color: #888;
+}
+
+.fire-stat strong {
+  color: #FF8C3A;
+  font-weight: 600;
+}
+
+.fire-stat.contained strong {
+  color: #4ade80;
+}
+
+.sidebar-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #1e2130;
+  font-size: 11px;
+  color: #444;
+  flex-shrink: 0;
+}
+
+.refresh-indicator {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #4ade80;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ── Fire popup ── */
+.fire-popup {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  min-width: 200px;
+}
+
+.fire-popup-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #FF6B00;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+
+.fire-popup-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid #f0f0f0;
+  gap: 16px;
+}
+
+.fire-popup-row:last-child {
+  border-bottom: none;
+}
+
+.fire-popup-label {
+  color: #666;
+  font-weight: 500;
+}
+
+.fire-popup-value {
+  color: #111;
+  font-weight: 600;
+  text-align: right;
+}
+
+.fire-popup-news {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e8e8e8;
+}
+
+.fire-popup-news-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #FF6B00;
+  text-decoration: none;
+  padding: 4px 10px;
+  border: 1px solid #FF6B00;
+  border-radius: 4px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.fire-popup-news-link:hover {
+  background: #FF6B00;
+  color: #fff;
+}
+
+/* ── Fire news panel (floating over map) ── */
+.news-panel {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: 360px;
+  max-height: 420px;
+  background: #1a1d27;
+  border: 1px solid #2a2d3a;
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.news-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid #2a2d3a;
+  flex-shrink: 0;
+}
+
+.news-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.news-panel-fire-icon {
+  flex-shrink: 0;
+}
+
+.news-panel-label {
+  color: #666;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+
+.news-panel-close {
+  background: none;
+  border: none;
+  color: #555;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.news-panel-close:hover {
+  background: #2a2d3a;
+  color: #fff;
+}
+
+.news-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.news-panel-body::-webkit-scrollbar { width: 4px; }
+.news-panel-body::-webkit-scrollbar-track { background: transparent; }
+.news-panel-body::-webkit-scrollbar-thumb { background: #2a2d3a; border-radius: 4px; }
+
+.news-panel-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 10px;
+  color: #666;
+  font-size: 13px;
+}
+
+.news-panel-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #333;
+  border-top-color: #FF6B00;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.news-panel-empty {
+  padding: 20px 10px;
+  color: #555;
+  font-size: 13px;
+}
+
+.news-panel-articles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.news-panel-article {
+  display: block;
+  padding: 10px 12px;
+  background: #13151c;
+  border: 1px solid #2a2d3a;
+  border-radius: 7px;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.news-panel-article:hover {
+  border-color: #FF6B00;
+  background: #1e2130;
+}
+
+.news-panel-article-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e0e0e0;
+  line-height: 1.4;
+  margin-bottom: 5px;
+}
+
+.news-panel-article-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.news-panel-source {
+  color: #FF8C3A;
+  font-weight: 600;
+}
+
+.news-panel-dot {
+  color: #444;
+}
+
+.news-panel-time {
+  color: #555;
+}
+
+.news-panel-footer {
+  padding: 8px 14px;
+  border-top: 1px solid #2a2d3a;
+  font-size: 11px;
+  color: #444;
+  flex-shrink: 0;
+}
+
+/* ── Popup news hint ── */
+.fire-popup-news-hint {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #eee;
+  font-size: 11px;
+  color: #aaa;
+  font-style: italic;
+}
+
+/* ── Popup news section ── */
+.fire-popup-news-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e8e8e8;
+}
+
+.fire-popup-news-header {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #999;
+  margin-bottom: 6px;
+}
+
+.news-article {
+  display: block;
+  text-decoration: none;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid #ececec;
+  margin-bottom: 5px;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.news-article:last-child {
+  margin-bottom: 0;
+}
+
+.news-article:hover {
+  background: #fff7f2;
+  border-color: #FF6B00;
+}
+
+.news-article-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #111;
+  line-height: 1.35;
+  margin-bottom: 3px;
+}
+
+.news-article-meta {
+  font-size: 11px;
+  color: #888;
+}
+
+.news-loading, .news-empty, .news-error, .news-no-key {
+  font-size: 12px;
+  color: #aaa;
+  padding: 4px 0;
+  font-style: italic;
+}
+
+.news-no-key code {
+  font-family: monospace;
+  background: #f3f3f3;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-style: normal;
+}
+
+/* Leaflet popup styling */
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.leaflet-popup-content {
+  margin: 14px 16px;
+}
+
+/* ── Mobile sidebar toggle button (hidden on desktop) ── */
+.sidebar-toggle-btn {
+  display: none;
+}
+
+/* ── Sidebar close button (hidden on desktop) ── */
+.sidebar-close-btn {
+  display: none;
+}
+
+/* ── Sidebar overlay (hidden on desktop) ── */
+.sidebar-overlay {
+  display: none;
+}
+
+/* ════════════════════════════════════════
+   TABLET  (≤ 900px)
+════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .sidebar {
+    width: 260px;
+  }
+
+  .news-panel {
+    width: 300px;
+  }
+}
+
+/* ════════════════════════════════════════
+   MOBILE  (≤ 640px)
+════════════════════════════════════════ */
+@media (max-width: 640px) {
+
+  /* Map fills the entire screen */
+  .app {
+    flex-direction: column;
+  }
+
+  /* Sidebar becomes a fixed bottom drawer */
+  .sidebar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 70vh;
+    border-right: none;
+    border-top: 1px solid #2a2d3a;
+    border-radius: 14px 14px 0 0;
+    z-index: 1100;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    /* Keep map visible behind it */
+    box-shadow: 0 -8px 32px rgba(0,0,0,0.7);
+  }
+
+  .sidebar--open {
+    transform: translateY(0);
+  }
+
+  /* Dim overlay behind the open drawer */
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1099;
+  }
+
+  /* Close button visible on mobile */
+  .sidebar-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    line-height: 1;
+    margin-left: auto;
+  }
+
+  .sidebar-close-btn:hover {
+    background: #2a2d3a;
+    color: #fff;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    /* Drag handle indicator */
+    padding-top: 20px;
+  }
+
+  .sidebar-header::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    background: #2a2d3a;
+    border-radius: 2px;
+  }
+
+  /* Floating "Active Fires" toggle button */
+  .sidebar-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1d27;
+    color: #e0e0e0;
+    border: 1px solid #2a2d3a;
+    border-radius: 24px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    z-index: 1000;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    white-space: nowrap;
+  }
+
+  .sidebar-toggle-btn:active {
+    background: #2a2d3a;
+  }
+
+  /* News panel: full-width at bottom, above the toggle button */
+  .news-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: 55vh;
+    border-radius: 14px 14px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    z-index: 1050;
+  }
+
+  /* Larger tap targets for fire list items */
+  .fire-item {
+    padding: 14px 16px;
+    min-height: 56px;
+  }
+
+  .fire-item-name {
+    font-size: 14px;
+  }
+
+  .fire-stat {
+    font-size: 12px;
+  }
+
+  /* Bigger popup text on mobile */
+  .leaflet-popup-content {
+    margin: 12px 14px;
+    min-width: 200px;
+  }
+
+  .fire-popup-row {
+    font-size: 13px;
+    padding: 5px 0;
+  }
+
+  /* Move zoom controls so they don't clash with toggle button */
+  .leaflet-control-zoom {
+    margin-bottom: 80px !important;
+  }
+
+  /* Error banner full width */
+  .error-banner {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    text-align: center;
+  }
+}
